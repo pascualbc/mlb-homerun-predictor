@@ -1,3 +1,9 @@
+"""Step 2 of the data pipeline.
+
+Cleans the combined Statcast data: keeps only balls put in play that have a launch speed,
+launch angle and result, and adds the target column is_home_run (1 = home run, 0 = not).
+Output: data/processed/cleaned_statcast.csv.
+"""
 import pandas as pd
 from pathlib import Path
 
@@ -8,6 +14,9 @@ data_dir = base_dir / "data" / "processed"
 df = pd.read_csv(data_dir / "combined_statcast.csv")
 
 original_rows = len(df)
+
+# Keep only balls put in play
+df = df[df["type"] == "X"]
 
 # Remove rows missing essential measurements
 df = df.dropna(

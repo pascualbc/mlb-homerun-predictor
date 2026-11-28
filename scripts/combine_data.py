@@ -1,3 +1,8 @@
+"""Step 1 of the data pipeline.
+
+Combines the monthly Statcast files downloaded from Baseball Savant (data/raw, March to
+September of 2024 and 2025) into one file: data/processed/combined_statcast.csv.
+"""
 import pandas as pd
 from pathlib import Path
 
@@ -5,8 +10,8 @@ from pathlib import Path
 base_dir = Path(__file__).resolve().parent.parent
 data_dir = base_dir / "data" / "raw"
 
-# Find all CSV files
-csv_files = sorted(data_dir.glob("*.csv"))
+# Find all Statcast CSV files (park_dimensions.csv is added later by enrich_data.py)
+csv_files = sorted(f for f in data_dir.glob("*.csv") if f.name != "park_dimensions.csv")
 
 if not csv_files:
     raise FileNotFoundError(f"No CSV files found in {data_dir}")
