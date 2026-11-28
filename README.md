@@ -43,6 +43,7 @@ notebooks/
   02_physics_features.ipynb    physics calculations + train/validation/test split
   03_model_comparison.ipynb    6 models compared on the validation data
   04_final_evaluation.ipynb    final results on 2025
+  project_milestone.ipynb      milestone report (methodology, results and analysis)
 archive/            our earlier working notebooks
 ```
 
