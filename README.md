@@ -9,11 +9,13 @@ CS 3654 project. We use MLB Statcast data from the 2024 and 2025 seasons to pred
 
 ## Approach
 
-We train a logistic regression and a random forest on three feature sets:
+We train a logistic regression, a random forest and an XGBoost model on three feature sets:
 
 - **Feature set A:** launch speed and launch angle
-- **Feature set B:** A + pitch speed and location, pitch type, batter side, stadium dimensions and elevation
-- **Feature set C:** B + physics calculations (air drag at the stadium, simulated distance of the ball, and the margin between that distance and the fence)
+- **Feature set B:** A + pitch speed and location, pitch type, batter side, bat direction at contact, stadium dimensions and elevation
+- **Feature set C:** B + physics calculations (air drag at the stadium, simulated distance of the ball, and the margin between that distance and the fence, using both the average fence and the fence in the direction the ball was hit)
+
+Feature sets B and C have the same raw information, so comparing them shows how much the physics calculations add.
 
 We train on 80% of the 2024 season, compare the models on the other 20% (validation), and do the final test on the 2025 season. Home runs are only about 4.5% of batted balls, so we use average precision (PR-AUC) and the Brier score instead of accuracy.
 
@@ -23,12 +25,13 @@ Average precision on the 2025 season (higher is better; a random guess gets abou
 
 | Model               | Feature set A | Feature set B | Feature set C |
 | ------------------- | ------------- | ------------- | ------------- |
-| Logistic regression | 0.403         | 0.415         | 0.774         |
-| Random forest       | 0.767         | 0.749         | 0.780         |
+| Logistic regression | 0.403         | 0.428         | 0.830         |
+| Random forest       | 0.767         | 0.798         | 0.831         |
+| XGBoost             | 0.772         | 0.842         | 0.839         |
 
-- The best model is the random forest with feature set C (average precision 0.780, Brier score 0.0189).
-- The physics features improved both models, especially logistic regression (from 0.415 to 0.774).
-- Feature set B by itself didn't help, and made the random forest slightly worse than feature set A.
+- The best model is XGBoost, with an average precision of 0.842 (B) and 0.839 (C) and a Brier score of about 0.016.
+- The physics features help the simpler models a lot: logistic regression goes from 0.428 to 0.830 and the random forest from 0.798 to 0.831.
+- XGBoost gets about the same with B and C, so it learns the same information from the raw data. The physics features let logistic regression get almost as good as XGBoost.
 
 More details are in `notebooks/04_final_evaluation.ipynb`.
 
@@ -41,9 +44,9 @@ scripts/            combine_data.py -> clean_data.py -> enrich_data.py
 notebooks/
   01_eda.ipynb                 exploring the 2024 data
   02_physics_features.ipynb    physics calculations + train/validation/test split
-  03_model_comparison.ipynb    6 models compared on the validation data
+  03_model_comparison.ipynb    9 models compared on the validation data
   04_final_evaluation.ipynb    final results on 2025
-  project_milestone.ipynb      milestone report (methodology, results and analysis)
+  project_milestone.ipynb      milestone report as submitted (before we added the bat direction and XGBoost)
 archive/            our earlier working notebooks
 ```
 
