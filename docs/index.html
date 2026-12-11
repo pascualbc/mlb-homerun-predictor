@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLB Home Run Prediction</title>
+<meta name="description" content="CS 3654 final project: predicting the probability that an MLB batted ball becomes a home run, and testing whether physics features help.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='white' stroke='%2318211c' stroke-width='2'/%3E%3Cpath d='M9 6c4 5 4 15 0 20M23 6c-4 5-4 15 0 20' fill='none' stroke='%23c8501a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column (narrow) with wider blocks for figures and the simulator. Light only. */
+:root {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --ink: #18211c;
+  --ink-2: #47534b;
+  --muted: #6d7871;
+  --line: #dde3de;
+  --accent: #c8501a;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.65; }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.narrow, .wide { margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.narrow { max-width: calc(720px + 40px); }
+.wide { max-width: calc(1040px + 40px); }
+
+h1, h2 { font-family: var(--font-display); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.3rem, 6vw, 3.4rem); }
+h2 { font-size: 2.1rem; margin-bottom: 14px; }
+h3 { font-size: 1.1rem; font-weight: 600; margin: 32px 0 8px; }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+
+/* header */
+.site-header { background: var(--surface); border-bottom: 1px solid var(--line); padding-block: 56px 40px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+.authors { color: var(--ink-2); margin: 14px 0 26px; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+.btn:hover { border-color: var(--ink-2); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.btn.soon { color: var(--muted); border-style: dashed; cursor: default; }
+.btn.soon:hover { border-color: var(--line); }
+
+/* sections */
+section { padding-block: 52px 8px; }
+section + section { border-top: 1px solid var(--line); margin-top: 36px; }
+.objectives li strong { font-weight: 600; }
+
+figure { margin: 26px auto 30px; }
+figure img { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; max-width: 720px; }
+
+.table-wrap { overflow-x: auto; margin: 4px 0 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; font-weight: 600; color: var(--ink-2); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.set { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; width: 56px; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; width: 64px; }
+th.num { text-align: right; }
+tr.physics td { background: #fdf1e8; }
+
+.callout { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 16px 18px; margin: 8px 0 20px; }
+.callout p:last-child { margin-bottom: 0; }
+
+.sim-frame iframe { display: block; width: 100%; height: 720px; border: 0; background: transparent; }
+.sim-link { font-size: 15px; }
+
+footer { margin-top: 56px; padding-block: 28px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+footer p { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="narrow">
+    <p class="eyebrow">CS 3654 · Final Project</p>
+    <h1>Physics-Inspired Machine Learning for MLB Home Run Prediction</h1>
+    <p class="authors">Pascual Botero Cardenas, Hung-Yu Chang, Brian Jhamat</p>
+    <div class="links">
+      <a class="btn primary" href="https://github.com/pascualbc/cs3654_project">Code on GitHub</a>
+      <!-- When the paper is ready, replace the next line with: <a class="btn" href="LINK TO THE PAPER">Paper</a> -->
+      <span class="btn soon" aria-disabled="true">Paper (coming soon)</span>
+      <!-- When the slides are ready, replace the next line with: <a class="btn" href="LINK TO THE SLIDES">Slides</a> -->
+      <span class="btn soon" aria-disabled="true">Slides (coming soon)</span>
+      <a class="btn" href="#simulator">Try the simulator</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="overview">
+    <div class="narrow">
+      <h2>Overview</h2>
+      <p>A fly ball hit 400 feet can be a home run in one stadium and an out in another. In this project we use MLB Statcast data from the 2024 and 2025 seasons to predict the probability that a batted ball becomes a home run, and we test if adding physics to the models makes them better.</p>
+      <ul class="objectives">
+        <li><strong>Predictive objective:</strong> build a model that accurately estimates the probability of a batted ball becoming a home run.</li>
+        <li><strong>Research objective:</strong> find out if physics-derived features improve home run prediction compared to traditional machine learning.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="narrow">
+      <h2>Data</h2>
+      <p>We downloaded every batted ball from the 2024 and 2025 regular seasons from <a href="https://baseballsavant.mlb.com/statcast_search">Baseball Savant</a>, MLB's site for Statcast data. After cleaning we have <strong>248,265 batted balls</strong>, and only <strong>4.5%</strong> of them are home runs. Each one has the launch speed and angle, the pitch, the batter and the result.</p>
+      <p>We also put together a stadium dataset with the distance and height of the fence at five spots of each stadium (both foul lines, both gaps and center field), the field area and the elevation.</p>
+      <p>We build the models with 2024 (80% to train them and 20% to compare them) and keep the 2025 season for the final test, so the results show how the models do on a season they have never seen.</p>
+    </div>
+  </section>
+
+  <section id="methodology">
+    <div class="narrow">
+      <h2>Methodology</h2>
+    </div>
+    <figure class="wide">
+      <img src="assets/pipeline.png" alt="Project pipeline: Statcast data is split into train, validation and test sets; physics features are added only to feature set C; three models are trained on each feature set, compared on validation and tested on 2025." width="3200" height="1220">
+      <figcaption>Our pipeline. The physics features only go into feature set C.</figcaption>
+    </figure>
+    <div class="narrow">
+      <h3>Feature sets</h3>
+      <p>We train every model on three feature sets. Each one adds to the one before it:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Set</th><th>Features</th><th class="num">Count</th></tr></thead>
+          <tbody>
+            <tr><td class="set">A</td><td>Launch speed and launch angle</td><td class="num">2</td></tr>
+            <tr><td class="set">B</td><td>A + pitch speed, location and type, batter side, bat direction, stadium dimensions and elevation</td><td class="num">20</td></tr>
+            <tr class="physics"><td class="set">C</td><td>B + physics features: air drag at the stadium, simulated distance, and the margin past the fence</td><td class="num">24</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Feature sets B and C have the same raw information, so comparing them shows how much the physics calculations add.</p>
+
+      <h3>Physics features</h3>
+      <ol>
+        <li><strong>Air drag at each stadium.</strong> Statcast tracks the speed and acceleration of every pitch. If we remove gravity, what's left is the air slowing the ball down, and from that we get a drag coefficient. We use the median of each stadium. Coors Field in Denver has the lowest by far because of the thin air.</li>
+        <li><strong>Flight simulation.</strong> Every 0.01 seconds we update the ball's speed with gravity, drag and lift from backspin until it lands. We calibrated it on the training data, and it's off by 18.7 ft on average (the basic projectile formula is off by 140 ft).</li>
+        <li><strong>Margin.</strong> The simulated distance minus the fence distance, so a positive margin means the ball should clear the fence. We calculate it with the stadium's average fence and with the fence in the direction the ball was hit, which we estimate from the bat's direction at contact.</li>
+      </ol>
+
+      <h3>Models</h3>
+      <ul>
+        <li><strong>Logistic regression:</strong> simple and easy to interpret, but it can only make the probability go steadily up or down with each feature.</li>
+        <li><strong>Random forest:</strong> many decision trees averaged together, so it can learn non-linear patterns.</li>
+        <li><strong>XGBoost:</strong> trees built one after another, where each one fixes the mistakes of the ones before. It's usually the strongest model for data like ours.</li>
+      </ul>
+      <p>We picked these three because they go from simplest to most powerful, which lets us see if the physics helps more when the model is simpler.</p>
+
+      <h3>Evaluation</h3>
+      <p>Since only 4.5% of batted balls are home runs, a model that always says "no home run" would be 95.5% accurate, so we don't use accuracy. Instead we use <strong>average precision</strong>, which measures how well a model ranks home runs above the other batted balls (a random guess gets 0.045), and the <strong>Brier score</strong>, which measures how close the predicted probabilities are to what actually happened (lower is better).</p>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="narrow">
+      <h2>Results</h2>
+    </div>
+    <figure class="wide">
+      <img src="assets/results.png" alt="Average precision on the 2025 season. Feature set A: logistic regression 0.40, random forest 0.77, XGBoost 0.77. Feature set B: 0.43, 0.80, 0.84. Feature set C: 0.83, 0.83, 0.84." width="1600" height="840">
+      <figcaption>Average precision of each model and feature set on the 2025 season.</figcaption>
+    </figure>
+    <div class="narrow">
+      <ul>
+        <li>Our best model is <strong>XGBoost</strong>, with an average precision of <strong>0.84</strong> and a Brier score of <strong>0.016</strong> on 2025. The results are almost the same as on the validation data, so the models also work on a new season.</li>
+        <li>The physics features help <strong>logistic regression</strong> a lot (0.43 to 0.83) and the <strong>random forest</strong> a bit (0.80 to 0.83), but not <strong>XGBoost</strong> (0.84 with and without them).</li>
+      </ul>
+
+      <h3>Why the physics helps some models and not others</h3>
+    </div>
+    <figure class="wide">
+      <img src="assets/physics_shapes.png" alt="Home run rate by launch angle rises to about 24% near 25 to 30 degrees and drops again. Home run rate by margin rises steadily from almost 0% at 60 ft short of the fence to almost 100% at 50 ft past it." width="1800" height="720">
+      <figcaption>Home run rate in the 2024 training data. With the launch angle it goes up and then down. With the margin it only goes up.</figcaption>
+    </figure>
+    <div class="narrow">
+      <p>Logistic regression can't fit the launch angle "sweet spot", because it can only make the probability go up or down. The margin only goes up, which is exactly what it can model, so it almost doubles with feature set C.</p>
+      <p>The random forest can learn the sweet spot on its own, but each split of its trees only looks at a few random features, so it often misses the important ones. The physics features put that information into a few strong columns that are easier to find. XGBoost looks at every feature at each split, and each tree corrects the ones before it, so it learns the same thing from the raw data.</p>
+
+      <h3>Are the probabilities accurate?</h3>
+      <p>On the 2024 validation data, yes: the model predicted 1,122 home runs and there were 1,090. On 2025 it predicted about 8% too many (6,077 vs. 5,648), because hard-hit balls went out less often that season. For example, balls hit 103 to 106 mph at 20 to 35° were home runs 57% of the time in 2024 and 52% in 2025.</p>
+    </div>
+  </section>
+
+  <section id="simulator">
+    <div class="narrow">
+      <h2>Try it yourself</h2>
+      <p>Set how the ball comes off the bat and pick a stadium. The simulator runs our flight simulation and the logistic regression with the physics features right in your browser.</p>
+    </div>
+    <div class="wide sim-frame">
+      <iframe id="simulator-frame" src="simulator.html?embed" title="Home run simulator" loading="lazy"></iframe>
+    </div>
+    <div class="narrow">
+      <p class="sim-link"><a href="simulator.html">Open the simulator in its own page</a></p>
+    </div>
+  </section>
+
+  <section id="conclusion">
+    <div class="narrow">
+      <h2>Conclusion</h2>
+      <p>Our best model, XGBoost, ranks home runs well and gives accurate probabilities within a season. The physics features don't make XGBoost any better, but they let a simple and easy to interpret model like logistic regression get almost as good.</p>
+      <h3>Future work</h3>
+      <ul>
+        <li>Use the weather of each game (temperature and wind) instead of one drag value per stadium for the whole season.</li>
+        <li>Get a better estimate of the ball's direction. Ours is about 9° off on average and missing for 6% of batted balls.</li>
+        <li>Fix the simulation coming up about 30 ft short on balls hit more than 400 ft.</li>
+        <li>Update the probabilities during the season, since home run rates change from year to year.</li>
+        <li>Tune the models, since we used the same settings for every feature set.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="narrow">
+    <p>CS 3654 final project · Pascual Botero Cardenas, Hung-Yu Chang, Brian Jhamat</p>
+    <p>Data from Statcast via <a href="https://baseballsavant.mlb.com/statcast_search">Baseball Savant</a>. Stadium elevations from the <a href="https://open-meteo.com/en/docs/elevation-api">Open-Meteo elevation API</a>. Code on <a href="https://github.com/pascualbc/cs3654_project">GitHub</a>.</p>
+  </div>
+</footer>
+
+<script>
+  // The simulator page reports its height so the iframe fits it without a scrollbar
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "simulator-height") {
+      document.getElementById("simulator-frame").style.height = event.data.height + "px";
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,1217 @@
+<title>Home Run Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: controls in a left column; on the right, the home run probability above a top view of the
+   stadium with the landing spot. Stacks into one column on phones. */
+:root {
+  --bg: #f2f4f0;
+  --surface: #ffffff;
+  --ink: #18211c;
+  --ink-2: #47534b;
+  --muted: #6d7871;
+  --line: #d4dbd5;
+  --accent: #c8501a;
+  --grass: #cfe5cc;
+  --grass-2: #b9dab5;
+  --dirt: #e3caa7;
+  --wall: #1f5e3b;
+  --chalk: #ffffff;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1411; --surface: #161d19; --ink: #e5ebe6; --ink-2: #b0bbb3; --muted: #85918a; --line: #2b3830;
+    --accent: #f08550; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1411; --surface: #161d19; --ink: #e5ebe6; --ink-2: #b0bbb3; --muted: #85918a; --line: #2b3830;
+  --accent: #f08550; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.6rem; line-height: 1.05; letter-spacing: 0.01em; }
+h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+.lede { color: var(--ink-2); margin: 8px 0 24px; max-width: 65ch; }
+
+.layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+.controls { display: grid; gap: 24px; }
+.group { display: grid; gap: 16px; }
+
+.field-row { display: grid; gap: 6px; }
+.field-row .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.field-row label, .field-row .label { font-weight: 600; font-size: 14px; }
+.field-row output { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.field-row .sub { color: var(--muted); font-size: 13px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+
+.segmented { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label { padding: 7px 14px; text-align: center; cursor: pointer; font-weight: 500; font-size: 14px; }
+.segmented input:checked + label { background: var(--ink); color: var(--surface); }
+.segmented input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.result { display: grid; gap: 8px; }
+.prob { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.prob-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+.prob-value { font-family: var(--font-display); font-weight: 700; font-size: 5.5rem; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.prob-value.is-hr { color: var(--accent); }
+.verdict { font-weight: 600; font-size: 1.05rem; }
+.hint { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
+#field { display: block; width: 100%; max-width: 560px; height: auto; margin: 4px auto 0; cursor: crosshair; touch-action: manipulation; }
+
+/* field drawing */
+svg text { font-family: var(--font-body); }
+.grass { fill: var(--grass); }
+.grass-2 { fill: var(--grass-2); }
+.dirt { fill: var(--dirt); }
+.fence { fill: none; stroke: var(--wall); stroke-width: 4; stroke-linejoin: round; }
+.foul { stroke: var(--chalk); stroke-width: 1.5; }
+.base { fill: var(--chalk); }
+.fence-dist { fill: var(--ink-2); font-size: 11px; font-weight: 600; }
+.aim { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+.landing { fill: var(--accent); stroke: var(--chalk); stroke-width: 2; }
+.landing.short { fill: var(--chalk); stroke: var(--accent); stroke-width: 2.5; }
+.land-label { fill: var(--ink); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Home Run Simulator</h1>
+    <p class="lede">Set how the ball comes off the bat and pick a stadium. The ball's flight is simulated with gravity, air drag and backspin, and our logistic regression with the physics features gives the home run probability.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Batted ball and stadium">
+      <section class="group">
+        <h2>Batted ball</h2>
+        <div class="field-row">
+          <div class="row-head"><label for="speed">Exit velocity</label><output id="speed-out" for="speed">103 mph</output></div>
+          <input type="range" id="speed" min="60" max="120" step="0.5" value="103">
+        </div>
+        <div class="field-row">
+          <div class="row-head"><label for="angle">Launch angle</label><output id="angle-out" for="angle">28°</output></div>
+          <input type="range" id="angle" min="-10" max="60" step="0.5" value="28">
+        </div>
+        <div class="field-row">
+          <div class="row-head"><label for="direction">Direction</label><output id="direction-out" for="direction">15° left</output></div>
+          <input type="range" id="direction" min="-45" max="45" step="1" value="-15">
+          <div class="scale" aria-hidden="true"><span>LF line</span><span>CF</span><span>RF line</span></div>
+          <div class="sub" id="direction-sub">toward left field, pull side</div>
+        </div>
+        <div class="field-row">
+          <span class="label" id="side-label">Batter</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="side-label">
+            <input type="radio" name="side" id="side-r" value="R" checked><label for="side-r">Right-handed</label>
+            <input type="radio" name="side" id="side-l" value="L"><label for="side-l">Left-handed</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2><label for="stadium">Stadium</label></h2>
+        <select id="stadium"></select>
+      </section>
+    </aside>
+
+    <main class="panel result">
+      <div aria-live="polite">
+        <div class="prob-label">Home run probability</div>
+        <div class="prob"><span class="prob-value" id="prob">–</span><span class="verdict" id="verdict"></span></div>
+      </div>
+      <svg id="field" viewBox="0 0 420 380" role="img" aria-label="Top view of the stadium with the landing spot"></svg>
+      <p class="hint">Click the field to change the direction</p>
+    </main>
+  </div>
+</div>
+
+<script>
+/* PARAMS START */
+const PARAMS = {
+ "physics": {
+  "k": 1.35,
+  "a": 0.16,
+  "b": 0.004,
+  "z0": 1.0,
+  "dt": 0.01,
+  "max_time": 10,
+  "g": 9.81,
+  "K": 0.017413869745004456
+ },
+ "direction_fit": {
+  "R": {
+   "slope": 2.3033034261182355,
+   "intercept": -1.6612058809154142
+  },
+  "L": {
+   "slope": -2.3989823420516405,
+   "intercept": 3.72801931153984
+  }
+ },
+ "typical_pitch": {
+  "release_speed": 90.2,
+  "plate_x": 0.0077669573587571,
+  "plate_z": 2.36575132414397,
+  "pitch_type": "FF"
+ },
+ "model": {
+  "intercept": -14.156001161578931,
+  "numeric": {
+   "launch_speed": {
+    "mean": 88.31749471031931,
+    "scale": 14.880531329453646,
+    "coef": -1.7103282087198741
+   },
+   "launch_angle": {
+    "mean": 13.036187876536431,
+    "scale": 28.8539868362451,
+    "coef": -3.6909600058356022
+   },
+   "release_speed": {
+    "mean": 89.25292830261819,
+    "scale": 5.945508702038413,
+    "coef": 0.08228785147343835
+   },
+   "plate_x": {
+    "mean": 0.007282749195556793,
+    "scale": 0.5334948398138607,
+    "coef": -0.06129066856218803
+   },
+   "plate_z": {
+    "mean": 2.3745695599212384,
+    "scale": 0.5689098376615477,
+    "coef": 0.2227873166404276
+   },
+   "attack_direction": {
+    "mean": 0.1442450977984267,
+    "scale": 14.22902680535368,
+    "coef": -0.6152224320783047
+   },
+   "lf_line_dist": {
+    "mean": 331.02265275467187,
+    "scale": 9.738318362634791,
+    "coef": 0.05210107612222595
+   },
+   "lf_gap_dist": {
+    "mean": 380.2298709479431,
+    "scale": 12.585758330593645,
+    "coef": 0.044520175702462784
+   },
+   "cf_dist": {
+    "mean": 401.55080516208227,
+    "scale": 5.883853464946369,
+    "coef": 0.15106218746714628
+   },
+   "rf_gap_dist": {
+    "mean": 379.51892978857427,
+    "scale": 9.585795333053957,
+    "coef": -0.02958740243502933
+   },
+   "rf_line_dist": {
+    "mean": 327.2289664529259,
+    "scale": 10.880330261826645,
+    "coef": 0.06901413485429114
+   },
+   "lf_line_height": {
+    "mean": 9.843546589569234,
+    "scale": 6.366064063776541,
+    "coef": -0.05021708346755486
+   },
+   "lf_gap_height": {
+    "mean": 10.47423804370649,
+    "scale": 6.310008908230024,
+    "coef": -0.07777227231284926
+   },
+   "cf_height": {
+    "mean": 8.765251239642724,
+    "scale": 3.500611199559852,
+    "coef": -0.054647548585202266
+   },
+   "rf_gap_height": {
+    "mean": 9.518001066011985,
+    "scale": 3.848348282188671,
+    "coef": -0.13544898649318055
+   },
+   "rf_line_height": {
+    "mean": 10.979188538755997,
+    "scale": 5.274220318819344,
+    "coef": -0.023898708471482726
+   },
+   "field_area_sqft": {
+    "mean": 108511.86385734822,
+    "scale": 3274.27298769655,
+    "coef": 0.02527693719285669
+   },
+   "elevation_ft": {
+    "mean": 534.4131927058937,
+    "scale": 958.6143635816724,
+    "coef": 0.19623102383248328
+   },
+   "drag_coefficient_median": {
+    "mean": 0.3063251781506763,
+    "scale": 0.013510518624199828,
+    "coef": 1.066134030786782
+   },
+   "v3_lift_distance": {
+    "mean": 172.26362719519122,
+    "scale": 131.42772527970436,
+    "coef": 6.005452580053012
+   },
+   "margin": {
+    "mean": -199.44850111388763,
+    "scale": 131.56160511843916,
+    "coef": 5.9983422388710235
+   },
+   "dir_margin": {
+    "mean": -201.10849495923162,
+    "scale": 130.6903689396873,
+    "coef": 4.8507869986706975
+   }
+  },
+  "categorical": {
+   "pitch_type": {
+    "CH": -1.0947857135881527,
+    "CS": 0.0169476814008161,
+    "CU": -1.0835203448568937,
+    "EP": -0.3320885250761188,
+    "FA": -0.504161272055018,
+    "FC": -1.180719945323578,
+    "FF": -1.4689309808740112,
+    "FO": 0.010315226195628878,
+    "FS": -1.2831368012229063,
+    "KC": -1.130956339842061,
+    "KN": -0.1021047113041336,
+    "SC": -0.13809971206974045,
+    "SI": -1.3780101191090743,
+    "SL": -1.2395150093922866,
+    "ST": -1.0506556807403526,
+    "SV": -0.9449619035965823
+   },
+   "stand": {
+    "L": -6.449399044345522,
+    "R": -6.45498510710892
+   }
+  }
+ },
+ "stadiums": [
+  {
+   "team": "ATH",
+   "name": "Athletics",
+   "venue": "Sutter Health Park",
+   "dist": [
+    330,
+    386,
+    401,
+    375,
+    324
+   ],
+   "height": [
+    8.0,
+    8.0,
+    8.0,
+    5.0,
+    13.0
+   ],
+   "avg_fence_dist": 373.0,
+   "field_area_sqft": 109016.0,
+   "elevation_ft": 33.0,
+   "drag": 0.3064836324525266
+  },
+  {
+   "team": "ATL",
+   "name": "Braves",
+   "venue": "Truist Park",
+   "dist": [
+    335,
+    386,
+    400,
+    379,
+    326
+   ],
+   "height": [
+    5.0,
+    8.0,
+    8.0,
+    15.0,
+    15.0
+   ],
+   "avg_fence_dist": 374.0,
+   "field_area_sqft": 109622.0,
+   "elevation_ft": 1037.0,
+   "drag": 0.3003746723929149
+  },
+  {
+   "team": "AZ",
+   "name": "D-backs",
+   "venue": "Chase Field",
+   "dist": [
+    329,
+    389,
+    406,
+    389,
+    334
+   ],
+   "height": [
+    8.0,
+    7.0,
+    24.0,
+    7.0,
+    8.0
+   ],
+   "avg_fence_dist": 380.0,
+   "field_area_sqft": 113353.0,
+   "elevation_ft": 1135.0,
+   "drag": 0.3026970344949192
+  },
+  {
+   "team": "BAL",
+   "name": "Orioles",
+   "venue": "Oriole Park at Camden Yards",
+   "dist": [
+    333,
+    371,
+    400,
+    386,
+    318
+   ],
+   "height": [
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    20.0
+   ],
+   "avg_fence_dist": 371.0,
+   "field_area_sqft": 107943.0,
+   "elevation_ft": 26.0,
+   "drag": 0.3081949838295873
+  },
+  {
+   "team": "BOS",
+   "name": "Red Sox",
+   "venue": "Fenway Park",
+   "dist": [
+    309,
+    345,
+    388,
+    378,
+    299
+   ],
+   "height": [
+    37.0,
+    37.0,
+    17.0,
+    4.0,
+    4.0
+   ],
+   "avg_fence_dist": 362.0,
+   "field_area_sqft": 102935.0,
+   "elevation_ft": 26.0,
+   "drag": 0.30458885842062
+  },
+  {
+   "team": "CHC",
+   "name": "Cubs",
+   "venue": "Wrigley Field",
+   "dist": [
+    354,
+    356,
+    397,
+    379,
+    349
+   ],
+   "height": [
+    11.0,
+    11.0,
+    11.0,
+    11.0,
+    11.0
+   ],
+   "avg_fence_dist": 368.0,
+   "field_area_sqft": 106082.0,
+   "elevation_ft": 614.0,
+   "drag": 0.2981513838864043
+  },
+  {
+   "team": "CIN",
+   "name": "Reds",
+   "venue": "Great American Ball Park",
+   "dist": [
+    328,
+    376,
+    404,
+    368,
+    324
+   ],
+   "height": [
+    11.0,
+    11.0,
+    8.0,
+    8.0,
+    12.0
+   ],
+   "avg_fence_dist": 364.0,
+   "field_area_sqft": 104259.0,
+   "elevation_ft": 492.0,
+   "drag": 0.3005511643031323
+  },
+  {
+   "team": "CLE",
+   "name": "Guardians",
+   "venue": "Progressive Field",
+   "dist": [
+    325,
+    368,
+    400,
+    375,
+    325
+   ],
+   "height": [
+    20.0,
+    20.0,
+    8.0,
+    8.0,
+    12.0
+   ],
+   "avg_fence_dist": 366.0,
+   "field_area_sqft": 105153.0,
+   "elevation_ft": 666.0,
+   "drag": 0.2982798879469411
+  },
+  {
+   "team": "COL",
+   "name": "Rockies",
+   "venue": "Coors Field",
+   "dist": [
+    347,
+    408,
+    415,
+    385,
+    351
+   ],
+   "height": [
+    12.0,
+    8.0,
+    8.0,
+    16.0,
+    16.0
+   ],
+   "avg_fence_dist": 386.0,
+   "field_area_sqft": 116729.0,
+   "elevation_ft": 5200.0,
+   "drag": 0.2607950368351187
+  },
+  {
+   "team": "CWS",
+   "name": "White Sox",
+   "venue": "Rate Field",
+   "dist": [
+    328,
+    379,
+    400,
+    380,
+    335
+   ],
+   "height": [
+    7.0,
+    7.0,
+    7.0,
+    7.0,
+    7.0
+   ],
+   "avg_fence_dist": 369.0,
+   "field_area_sqft": 106814.0,
+   "elevation_ft": 597.0,
+   "drag": 0.3010147887228829
+  },
+  {
+   "team": "DET",
+   "name": "Tigers",
+   "venue": "Comerica Park",
+   "dist": [
+    343,
+    384,
+    412,
+    391,
+    327
+   ],
+   "height": [
+    8.0,
+    7.0,
+    7.0,
+    7.0,
+    9.0
+   ],
+   "avg_fence_dist": 377.0,
+   "field_area_sqft": 111350.0,
+   "elevation_ft": 581.0,
+   "drag": 0.2992532065154299
+  },
+  {
+   "team": "HOU",
+   "name": "Astros",
+   "venue": "Daikin Park",
+   "dist": [
+    315,
+    367,
+    409,
+    378,
+    325
+   ],
+   "height": [
+    18.0,
+    24.0,
+    9.0,
+    10.0,
+    6.0
+   ],
+   "avg_fence_dist": 364.0,
+   "field_area_sqft": 104204.0,
+   "elevation_ft": 62.0,
+   "drag": 0.331108770066726
+  },
+  {
+   "team": "KC",
+   "name": "Royals",
+   "venue": "Kauffman Stadium",
+   "dist": [
+    324,
+    393,
+    410,
+    393,
+    326
+   ],
+   "height": [
+    8.0,
+    9.0,
+    8.0,
+    9.0,
+    10.0
+   ],
+   "avg_fence_dist": 384.0,
+   "field_area_sqft": 115737.0,
+   "elevation_ft": 886.0,
+   "drag": 0.295398642148673
+  },
+  {
+   "team": "LAA",
+   "name": "Angels",
+   "venue": "Angel Stadium",
+   "dist": [
+    330,
+    386,
+    398,
+    369,
+    330
+   ],
+   "height": [
+    3.0,
+    7.0,
+    7.0,
+    7.0,
+    3.0
+   ],
+   "avg_fence_dist": 375.0,
+   "field_area_sqft": 110240.0,
+   "elevation_ft": 161.0,
+   "drag": 0.315638658214479
+  },
+  {
+   "team": "LAD",
+   "name": "Dodgers",
+   "venue": "UNIQLO Field at Dodger Stadium",
+   "dist": [
+    327,
+    372,
+    395,
+    372,
+    326
+   ],
+   "height": [
+    4.0,
+    8.0,
+    8.0,
+    8.0,
+    3.0
+   ],
+   "avg_fence_dist": 369.0,
+   "field_area_sqft": 106961.0,
+   "elevation_ft": 492.0,
+   "drag": 0.3001963780395115
+  },
+  {
+   "team": "MIA",
+   "name": "Marlins",
+   "venue": "loanDepot park",
+   "dist": [
+    344,
+    387,
+    396,
+    384,
+    335
+   ],
+   "height": [
+    11.0,
+    11.0,
+    8.0,
+    8.0,
+    11.0
+   ],
+   "avg_fence_dist": 374.0,
+   "field_area_sqft": 109971.0,
+   "elevation_ft": 3.0,
+   "drag": 0.3253322889566502
+  },
+  {
+   "team": "MIL",
+   "name": "Brewers",
+   "venue": "American Family Field",
+   "dist": [
+    341,
+    371,
+    399,
+    377,
+    345
+   ],
+   "height": [
+    15.0,
+    7.0,
+    7.0,
+    7.0,
+    7.0
+   ],
+   "avg_fence_dist": 372.0,
+   "field_area_sqft": 108451.0,
+   "elevation_ft": 640.0,
+   "drag": 0.3063933515264738
+  },
+  {
+   "team": "MIN",
+   "name": "Twins",
+   "venue": "Target Field",
+   "dist": [
+    338,
+    382,
+    404,
+    373,
+    328
+   ],
+   "height": [
+    8.0,
+    8.0,
+    8.0,
+    23.0,
+    20.0
+   ],
+   "avg_fence_dist": 370.0,
+   "field_area_sqft": 107447.0,
+   "elevation_ft": 837.0,
+   "drag": 0.300346390210088
+  },
+  {
+   "team": "NYM",
+   "name": "Mets",
+   "venue": "Citi Field",
+   "dist": [
+    334,
+    368,
+    407,
+    372,
+    330
+   ],
+   "height": [
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    10.0
+   ],
+   "avg_fence_dist": 370.0,
+   "field_area_sqft": 107253.0,
+   "elevation_ft": 23.0,
+   "drag": 0.3159410321820335
+  },
+  {
+   "team": "NYY",
+   "name": "Yankees",
+   "venue": "Yankee Stadium",
+   "dist": [
+    318,
+    392,
+    408,
+    364,
+    313
+   ],
+   "height": [
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0
+   ],
+   "avg_fence_dist": 369.0,
+   "field_area_sqft": 106822.0,
+   "elevation_ft": 20.0,
+   "drag": 0.3130263699864128
+  },
+  {
+   "team": "PHI",
+   "name": "Phillies",
+   "venue": "Citizens Bank Park",
+   "dist": [
+    328,
+    375,
+    402,
+    370,
+    330
+   ],
+   "height": [
+    11.0,
+    10.0,
+    6.0,
+    12.0,
+    12.0
+   ],
+   "avg_fence_dist": 365.0,
+   "field_area_sqft": 104706.0,
+   "elevation_ft": 10.0,
+   "drag": 0.3110167318020914
+  },
+  {
+   "team": "PIT",
+   "name": "Pirates",
+   "venue": "PNC Park",
+   "dist": [
+    324,
+    400,
+    398,
+    378,
+    319
+   ],
+   "height": [
+    5.0,
+    5.0,
+    10.0,
+    10.0,
+    22.0
+   ],
+   "avg_fence_dist": 373.0,
+   "field_area_sqft": 109408.0,
+   "elevation_ft": 751.0,
+   "drag": 0.3026673833034364
+  },
+  {
+   "team": "SD",
+   "name": "Padres",
+   "venue": "Petco Park",
+   "dist": [
+    335,
+    381,
+    396,
+    389,
+    322
+   ],
+   "height": [
+    4.0,
+    6.0,
+    7.0,
+    7.0,
+    10.0
+   ],
+   "avg_fence_dist": 371.0,
+   "field_area_sqft": 107981.0,
+   "elevation_ft": 20.0,
+   "drag": 0.3207209549135488
+  },
+  {
+   "team": "SEA",
+   "name": "Mariners",
+   "venue": "T-Mobile Park",
+   "dist": [
+    331,
+    379,
+    401,
+    382,
+    327
+   ],
+   "height": [
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0
+   ],
+   "avg_fence_dist": 367.0,
+   "field_area_sqft": 106030.0,
+   "elevation_ft": 46.0,
+   "drag": 0.3026297115567968
+  },
+  {
+   "team": "SF",
+   "name": "Giants",
+   "venue": "Oracle Park",
+   "dist": [
+    340,
+    377,
+    391,
+    411,
+    304
+   ],
+   "height": [
+    8.0,
+    8.0,
+    9.0,
+    7.0,
+    24.0
+   ],
+   "avg_fence_dist": 371.0,
+   "field_area_sqft": 108298.0,
+   "elevation_ft": 36.0,
+   "drag": 0.3023782545195481
+  },
+  {
+   "team": "STL",
+   "name": "Cardinals",
+   "venue": "Busch Stadium",
+   "dist": [
+    335,
+    390,
+    400,
+    391,
+    335
+   ],
+   "height": [
+    7.0,
+    7.0,
+    7.0,
+    7.0,
+    7.0
+   ],
+   "avg_fence_dist": 377.0,
+   "field_area_sqft": 111763.0,
+   "elevation_ft": 479.0,
+   "drag": 0.2976640069237563
+  },
+  {
+   "team": "TB",
+   "name": "Rays",
+   "venue": "George M. Steinbrenner Field",
+   "dist": [
+    319,
+    391,
+    407,
+    365,
+    314
+   ],
+   "height": [
+    7.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ],
+   "avg_fence_dist": 368.0,
+   "field_area_sqft": 106580.0,
+   "elevation_ft": 33.0,
+   "drag": 0.3064836324525266
+  },
+  {
+   "team": "TEX",
+   "name": "Rangers",
+   "venue": "Globe Life Field",
+   "dist": [
+    328,
+    381,
+    406,
+    373,
+    321
+   ],
+   "height": [
+    8.0,
+    8.0,
+    8.0,
+    6.0,
+    8.0
+   ],
+   "avg_fence_dist": 377.0,
+   "field_area_sqft": 111347.0,
+   "elevation_ft": 558.0,
+   "drag": 0.3196598707991628
+  },
+  {
+   "team": "TOR",
+   "name": "Blue Jays",
+   "venue": "Rogers Centre",
+   "dist": [
+    328,
+    381,
+    400,
+    373,
+    328
+   ],
+   "height": [
+    14.0,
+    10.0,
+    8.0,
+    11.0,
+    12.0
+   ],
+   "avg_fence_dist": 365.0,
+   "field_area_sqft": 104732.0,
+   "elevation_ft": 276.0,
+   "drag": 0.3192592382984813
+  },
+  {
+   "team": "WSH",
+   "name": "Nationals",
+   "venue": "Nationals Park",
+   "dist": [
+    336,
+    377,
+    402,
+    370,
+    335
+   ],
+   "height": [
+    9.0,
+    8.0,
+    7.0,
+    14.0,
+    16.0
+   ],
+   "avg_fence_dist": 371.0,
+   "field_area_sqft": 108054.0,
+   "elevation_ft": 16.0,
+   "drag": 0.2948099839067314
+  }
+ ]
+};
+/* PARAMS END */
+</script>
+
+<script id="sim-core">
+// Pure functions shared by the page and the tests: flight simulation, fence lookup and the model.
+const MPH_TO_MS = 0.44704;
+const M_TO_FT = 3.28084;
+
+// Version 3 simulation from notebook 02: every 0.01 s, update the acceleration from gravity, drag and lift
+function simulateFlight(speedMph, angleDeg, stadiumDrag) {
+  const ph = PARAMS.physics;
+  const theta = angleDeg * Math.PI / 180;
+  let vx = speedMph * MPH_TO_MS * Math.cos(theta);
+  let vz = speedMph * MPH_TO_MS * Math.sin(theta);
+  let x = 0, z = ph.z0, distance = 0;
+  const cd = ph.k * stadiumDrag;
+  const cl = Math.max(0, ph.a + ph.b * (angleDeg - 25));
+  const steps = Math.round(ph.max_time / ph.dt);
+  for (let i = 0; i < steps; i++) {
+    const v = Math.sqrt(vx * vx + vz * vz);
+    const ax = -ph.K * v * (cd * vx + cl * vz);
+    const az = -ph.g + ph.K * v * (cl * vx - cd * vz);
+    const xPrev = x, zPrev = z;
+    vx += ax * ph.dt;
+    vz += az * ph.dt;
+    x += vx * ph.dt;
+    z += vz * ph.dt;
+    if (z < 0) {
+      distance = xPrev + (x - xPrev) * (zPrev / (zPrev - z));
+      break;
+    }
+  }
+  return { distance: distance * M_TO_FT };
+}
+
+// Linear interpolation between the 5 fence points at -45, -22.5, 0, 22.5 and 45 degrees (notebook 02)
+function interpolateFence(direction, values) {
+  const u = (direction + 45) / 22.5;
+  const seg = Math.min(3, Math.max(0, Math.floor(u)));
+  const t = u - seg;
+  return values[seg] + t * (values[seg + 1] - values[seg]);
+}
+
+// The model was trained on the bat's attack direction, so turn the chosen direction back into it
+function attackFromDirection(direction, side) {
+  const fit = PARAMS.direction_fit[side];
+  return (direction - fit.intercept) / fit.slope;
+}
+
+function predict(ball, stadium) {
+  const tp = PARAMS.typical_pitch;
+  const m = PARAMS.model;
+  const flight = simulateFlight(ball.speed, ball.angle, stadium.drag);
+  const fence = interpolateFence(ball.direction, stadium.dist);
+  const features = {
+    launch_speed: ball.speed,
+    launch_angle: ball.angle,
+    release_speed: tp.release_speed,
+    plate_x: tp.plate_x,
+    plate_z: tp.plate_z,
+    attack_direction: attackFromDirection(ball.direction, ball.side),
+    lf_line_dist: stadium.dist[0], lf_gap_dist: stadium.dist[1], cf_dist: stadium.dist[2],
+    rf_gap_dist: stadium.dist[3], rf_line_dist: stadium.dist[4],
+    lf_line_height: stadium.height[0], lf_gap_height: stadium.height[1], cf_height: stadium.height[2],
+    rf_gap_height: stadium.height[3], rf_line_height: stadium.height[4],
+    field_area_sqft: stadium.field_area_sqft,
+    elevation_ft: stadium.elevation_ft,
+    drag_coefficient_median: stadium.drag,
+    v3_lift_distance: flight.distance,
+    margin: flight.distance - stadium.avg_fence_dist,
+    dir_margin: flight.distance - fence,
+  };
+  let logit = m.intercept;
+  for (const [name, p] of Object.entries(m.numeric)) logit += p.coef * (features[name] - p.mean) / p.scale;
+  logit += m.categorical.pitch_type[tp.pitch_type] || 0;
+  logit += m.categorical.stand[ball.side] || 0;
+  return { probability: 1 / (1 + Math.exp(-logit)), flight, fence };
+}
+</script>
+
+<script>
+(() => {
+  const STADIUMS = PARAMS.stadiums;
+  const $ = (id) => document.getElementById(id);
+  const state = { speed: 103, angle: 28, direction: -15, side: "R", team: "NYY" };
+
+  // ---------- controls
+  const select = $("stadium");
+  STADIUMS.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((s) => {
+    const option = document.createElement("option");
+    option.value = s.team;
+    option.textContent = `${s.name} · ${s.venue}`;
+    select.appendChild(option);
+  });
+
+  function syncControls() {
+    $("speed").value = state.speed;
+    $("angle").value = state.angle;
+    $("direction").value = state.direction;
+    $("side-r").checked = state.side === "R";
+    $("side-l").checked = state.side === "L";
+    select.value = state.team;
+  }
+
+  function readControls() {
+    state.speed = Number($("speed").value);
+    state.angle = Number($("angle").value);
+    state.direction = Number($("direction").value);
+    state.side = $("side-l").checked ? "L" : "R";
+    state.team = select.value;
+  }
+
+  ["speed", "angle", "direction"].forEach((id) => $(id).addEventListener("input", () => { readControls(); update(); }));
+  ["side-r", "side-l"].forEach((id) => $(id).addEventListener("change", () => { readControls(); update(); }));
+  select.addEventListener("change", () => { readControls(); update(); });
+
+  // ---------- formatting
+  const fmtPct = (p) => (p < 0.005 ? "<1%" : p > 0.995 ? ">99%" : `${Math.round(p * 100)}%`);
+  function describeDirection(d, side) {
+    if (Math.abs(d) < 2) return { text: "Center", sub: "straight away" };
+    const field = d < 0 ? "left" : "right";
+    const pull = (side === "R") === (d < 0);
+    const where = Math.abs(d) >= 40 ? `down the ${field} field line` : `toward ${field} field`;
+    return { text: `${Math.abs(d)}° ${field}`, sub: `${where}, ${pull ? "pull side" : "opposite field"}` };
+  }
+
+  // ---------- field view
+  let fieldScale = 1;
+  const HOME = { x: 210, y: 358 };
+  function fieldPoint(angleDeg, distFt) {
+    const a = angleDeg * Math.PI / 180;
+    return [HOME.x + distFt * fieldScale * Math.sin(a), HOME.y - distFt * fieldScale * Math.cos(a)];
+  }
+  const pts = (list) => list.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+
+  function drawField(result, stadium) {
+    const svg = $("field");
+    const distance = result.flight.distance;
+    fieldScale = 322 / Math.max(430, distance * 1.05 + 10, ...stadium.dist.map((d) => d + 34));
+    const fencePts = [];
+    for (let a = -45; a <= 45; a += 1.5) fencePts.push(fieldPoint(a, interpolateFence(a, stadium.dist)));
+    const fair = pts([[HOME.x, HOME.y], ...fencePts]);
+    const mound = fieldPoint(0, 60.5);
+    const first = fieldPoint(45, 90), second = fieldPoint(0, 127.3), third = fieldPoint(-45, 90);
+
+    let out = `<defs><clipPath id="fair-clip"><polygon points="${fair}"/></clipPath></defs>`;
+    out += `<polygon class="grass" points="${fair}"/>`;
+    out += `<g clip-path="url(#fair-clip)"><circle class="dirt" cx="${mound[0]}" cy="${mound[1]}" r="${95 * fieldScale}"/></g>`;
+    out += `<polygon class="grass-2" points="${pts([[HOME.x, HOME.y], first, second, third])}"/>`;
+    out += `<circle class="dirt" cx="${mound[0]}" cy="${mound[1]}" r="${9 * fieldScale}"/>`;
+    [first, second, third].forEach(([x, y]) => {
+      out += `<rect class="base" x="${x - 3}" y="${y - 3}" width="6" height="6" transform="rotate(45 ${x} ${y})"/>`;
+    });
+    const lastFence = fencePts[fencePts.length - 1];
+    out += `<line class="foul" x1="${HOME.x}" y1="${HOME.y}" x2="${fencePts[0][0]}" y2="${fencePts[0][1]}"/>`;
+    out += `<line class="foul" x1="${HOME.x}" y1="${HOME.y}" x2="${lastFence[0]}" y2="${lastFence[1]}"/>`;
+    out += `<polyline class="fence" points="${pts(fencePts)}"/>`;
+    [-45, -22.5, 0, 22.5, 45].forEach((a, i) => {
+      const [x, y] = fieldPoint(a, stadium.dist[i] + 22);
+      out += `<text class="fence-dist" x="${x}" y="${y + 4}" text-anchor="middle">${stadium.dist[i]}</text>`;
+    });
+
+    const land = fieldPoint(state.direction, distance);
+    const toRight = state.direction >= 0;
+    out += `<line class="aim" x1="${HOME.x}" y1="${HOME.y}" x2="${land[0]}" y2="${land[1]}"/>`;
+    out += `<circle class="landing${distance > result.fence ? "" : " short"}" cx="${land[0]}" cy="${land[1]}" r="7"/>`;
+    out += `<text class="land-label" x="${land[0] + (toRight ? 12 : -12)}" y="${land[1] + 4}" text-anchor="${toRight ? "start" : "end"}">${Math.round(distance)} ft</text>`;
+    out += `<rect class="base" x="${HOME.x - 4}" y="${HOME.y - 4}" width="8" height="8"/>`;
+    svg.innerHTML = out;
+    svg.setAttribute("aria-label",
+      `Top view of ${stadium.venue}: the ball lands ${Math.round(distance)} ft away; the fence in that direction is ${Math.round(result.fence)} ft.`);
+  }
+
+  $("field").addEventListener("click", (event) => {
+    const svg = $("field");
+    const pt = svg.createSVGPoint();
+    pt.x = event.clientX;
+    pt.y = event.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const angle = Math.atan2(p.x - HOME.x, HOME.y - p.y) * 180 / Math.PI;
+    state.direction = Math.round(Math.max(-45, Math.min(45, angle)));
+    syncControls();
+    update();
+  });
+
+  // ---------- update everything
+  function update() {
+    const stadium = STADIUMS.find((s) => s.team === state.team);
+    const result = predict(state, stadium);
+
+    $("speed-out").textContent = `${state.speed} mph`;
+    $("angle-out").textContent = `${state.angle}°`;
+    const dir = describeDirection(state.direction, state.side);
+    $("direction-out").textContent = dir.text;
+    $("direction-sub").textContent = dir.sub;
+
+    const p = result.probability;
+    $("prob").textContent = fmtPct(p);
+    $("prob").classList.toggle("is-hr", p >= 0.5);
+    $("verdict").textContent = p >= 0.7 ? "Likely home run" : p >= 0.3 ? "Could go either way" : "Likely stays in the park";
+    drawField(result, stadium);
+  }
+
+  syncControls();
+  update();
+})();
+</script>
