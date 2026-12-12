@@ -2,6 +2,8 @@
 
 CS 3654 project. We use MLB Statcast data from the 2024 and 2025 seasons to predict the probability that a batted ball becomes a home run.
 
+Project website: https://pascualbc.github.io/cs3654_project/
+
 ## Objectives
 
 - **Predictive objective:** Develop a ML model that accurately estimates the probability of a batted ball becoming a home run.
@@ -19,35 +21,20 @@ Feature sets B and C have the same raw information, so comparing them shows how 
 
 We train on 80% of the 2024 season, compare the models on the other 20% (validation), and do the final test on the 2025 season. Home runs are only about 4.5% of batted balls, so we use average precision (PR-AUC) and the Brier score instead of accuracy.
 
-## Results
-
-Average precision on the 2025 season (higher is better; a random guess gets about 0.045):
-
-| Model               | Feature set A | Feature set B | Feature set C |
-| ------------------- | ------------- | ------------- | ------------- |
-| Logistic regression | 0.403         | 0.428         | 0.830         |
-| Random forest       | 0.767         | 0.798         | 0.831         |
-| XGBoost             | 0.772         | 0.842         | 0.839         |
-
-- The best model is XGBoost, with an average precision of 0.842 (B) and 0.839 (C) and a Brier score of about 0.016.
-- The physics features help the simpler models a lot: logistic regression goes from 0.428 to 0.830 and the random forest from 0.798 to 0.831.
-- XGBoost gets about the same with B and C, so it learns the same information from the raw data. The physics features let logistic regression get almost as good as XGBoost.
-
-More details are in `notebooks/04_final_evaluation.ipynb`.
-
 ## Project structure
 
 ```
 data/raw/           Statcast monthly files + park_dimensions.csv
 data/processed/     files created by the scripts and notebook 02
-scripts/            combine_data.py -> clean_data.py -> enrich_data.py
+scripts/            combine_data.py -> clean_data.py -> enrich_data.py, and make_site_figures.py for the website
 notebooks/
   01_eda.ipynb                 exploring the 2024 data
   02_physics_features.ipynb    physics calculations + train/validation/test split
   03_model_comparison.ipynb    9 models compared on the validation data
-  04_final_evaluation.ipynb    final results on 2025
-  project_milestone.ipynb      milestone report as submitted (before we added the bat direction and XGBoost)
-archive/            our earlier working notebooks
+  04_final_evaluation.ipynb    final evaluation on 2025
+simulator/          interactive home run simulator (home_run_simulator.html) and export_model.py
+figures/            pipeline diagram
+docs/               project website (GitHub Pages), with the paper, slides and simulator
 ```
 
 ## Scripts and data files
@@ -83,6 +70,8 @@ python enrich_data.py
 ```
 
 Then run the notebooks in order (01 to 04). Notebook 02 creates `data/processed/model_data.csv`, which notebooks 03 and 04 use.
+
+For the website, `python simulator/export_model.py` trains the model the simulator uses and writes it into `simulator/home_run_simulator.html` and `docs/simulator.html`, and `python scripts/make_site_figures.py` makes the figures in `docs/assets/`. Run them after the notebooks, since they use the files in `data/processed/`.
 
 ## Data sources
 
