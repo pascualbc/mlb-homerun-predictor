@@ -1,46 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='white' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M9 6c4 5 4 15 0 20M23 6c-4 5-4 15 0 20' fill='none' stroke='%23c1272d' stroke-width='2'/%3E%3C/svg%3E">
 <title>Home Run Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Zilla+Slab:wght@600;700&display=swap">
 <style>
 /* Layout: controls in a left column; on the right, the home run probability above a top view of the
    stadium with the landing spot. Stacks into one column on phones. */
 :root {
-  --bg: #f2f4f0;
+  --bg: #f3f5f8;
   --surface: #ffffff;
-  --ink: #18211c;
-  --ink-2: #47534b;
-  --muted: #6d7871;
-  --line: #d4dbd5;
-  --accent: #c8501a;
+  --ink: #14213d;
+  --ink-2: #44506a;
+  --muted: #6b7588;
+  --line: #d9dee7;
+  --accent: #c1272d;
   --grass: #cfe5cc;
   --grass-2: #b9dab5;
   --dirt: #e3caa7;
   --wall: #1f5e3b;
   --chalk: #ffffff;
-  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Zilla Slab", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1411; --surface: #161d19; --ink: #e5ebe6; --ink-2: #b0bbb3; --muted: #85918a; --line: #2b3830;
-    --accent: #f08550; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
+    --bg: #0e1422; --surface: #161e30; --ink: #e6eaf2; --ink-2: #b3bccd; --muted: #8590a6; --line: #2a3550;
+    --accent: #f2707a; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1411; --surface: #161d19; --ink: #e5ebe6; --ink-2: #b0bbb3; --muted: #85918a; --line: #2b3830;
-  --accent: #f08550; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
+  --bg: #0e1422; --surface: #161e30; --ink: #e6eaf2; --ink-2: #b3bccd; --muted: #8590a6; --line: #2a3550;
+  --accent: #f2707a; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; }
 .wrap {
   max-width: 1080px;
   margin: 0 auto;
@@ -48,39 +49,39 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
-h1 { font-size: 2.6rem; line-height: 1.05; letter-spacing: 0.01em; }
-h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.6rem; line-height: 1.05; }
+h2 { font-size: 1.3rem; line-height: 1.2; }
 .lede { color: var(--ink-2); margin: 8px 0 24px; max-width: 65ch; }
 
 .layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 20px; min-width: 0; }
 .controls { display: grid; gap: 24px; }
 .group { display: grid; gap: 16px; }
 
 .field-row { display: grid; gap: 6px; }
 .field-row .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .field-row label, .field-row .label { font-weight: 600; font-size: 14px; }
-.field-row output { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.field-row output { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums lining-nums; }
 .field-row .sub { color: var(--muted); font-size: 13px; }
 input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 
-.segmented { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.segmented { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented label { padding: 7px 14px; text-align: center; cursor: pointer; font-weight: 500; font-size: 14px; }
 .segmented input:checked + label { background: var(--ink); color: var(--surface); }
 .segmented input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .result { display: grid; gap: 8px; }
 .prob { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .prob-label { font-size: 13px; color: var(--muted); font-weight: 500; }
-.prob-value { font-family: var(--font-display); font-weight: 700; font-size: 5.5rem; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.prob-value { font-family: var(--font-display); font-weight: 700; font-size: 5.5rem; line-height: 0.95; font-variant-numeric: tabular-nums lining-nums; }
 .prob-value.is-hr { color: var(--accent); }
 .verdict { font-weight: 600; font-size: 1.05rem; }
 .hint { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
@@ -102,27 +103,31 @@ svg text { font-family: var(--font-body); }
 </style>
 <style>
 body { margin: 0; }
-.back { display: inline-block; margin-bottom: 14px; color: var(--ink-2); font-size: 14px; }
-html.embed body { background: transparent; }
-html.embed .wrap { padding: 2px 0 6px; max-width: none; }
-html.embed header, html.embed .back { display: none; }
-</style>
-<script>
-if (new URLSearchParams(location.search).has("embed")) {
-  document.documentElement.classList.add("embed");
-  document.documentElement.dataset.theme = "light";
+.site-header { background: #14213d; color: #ffffff; border-bottom: 4px solid var(--accent); }
+.band {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-block: 24px 30px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-</script>
+.back { font-size: 16px; color: #d5dbe7; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.back:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.course { color: #aeb8cc; font-size: 16px; margin: 18px 0 4px; }
+.site-header .lede { color: #d5dbe7; margin: 10px 0 0; }
+</style>
 </head>
 <body>
-<div class="wrap">
+<header class="site-header">
+<div class="band">
 <a class="back" href="./">&larr; Back to the project page</a>
-<header>
-    <h1>Home Run Simulator</h1>
+<p class="course">CS 3654 · Final Project</p>
+<h1>Home Run Simulator</h1>
     <p class="lede">Set how the ball comes off the bat and pick a stadium. The ball's flight is simulated with gravity, air drag and backspin, and our logistic regression with the physics features gives the home run probability.</p>
-  </header>
-
-  <div class="layout">
+</div>
+</header>
+<div class="wrap">
+<div class="layout">
     <aside class="panel controls" aria-label="Batted ball and stadium">
       <section class="group">
         <h2>Batted ball</h2>
@@ -1233,14 +1238,6 @@ function predict(ball, stadium) {
   syncControls();
   update();
 })();
-</script>
-<script>
-if (document.documentElement.classList.contains("embed")) {
-  const wrap = document.querySelector(".wrap");
-  const sendHeight = () => parent.postMessage({ type: "simulator-height", height: Math.ceil(wrap.getBoundingClientRect().height) }, "*");
-  new ResizeObserver(sendHeight).observe(wrap);
-  window.addEventListener("load", sendHeight);
-}
 </script>
 </body>
 </html>

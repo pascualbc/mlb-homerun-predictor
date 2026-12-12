@@ -2,41 +2,41 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Zilla+Slab:wght@600;700&display=swap">
 <style>
 /* Layout: controls in a left column; on the right, the home run probability above a top view of the
    stadium with the landing spot. Stacks into one column on phones. */
 :root {
-  --bg: #f2f4f0;
+  --bg: #f3f5f8;
   --surface: #ffffff;
-  --ink: #18211c;
-  --ink-2: #47534b;
-  --muted: #6d7871;
-  --line: #d4dbd5;
-  --accent: #c8501a;
+  --ink: #14213d;
+  --ink-2: #44506a;
+  --muted: #6b7588;
+  --line: #d9dee7;
+  --accent: #c1272d;
   --grass: #cfe5cc;
   --grass-2: #b9dab5;
   --dirt: #e3caa7;
   --wall: #1f5e3b;
   --chalk: #ffffff;
-  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Zilla Slab", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1411; --surface: #161d19; --ink: #e5ebe6; --ink-2: #b0bbb3; --muted: #85918a; --line: #2b3830;
-    --accent: #f08550; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
+    --bg: #0e1422; --surface: #161e30; --ink: #e6eaf2; --ink-2: #b3bccd; --muted: #8590a6; --line: #2a3550;
+    --accent: #f2707a; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1411; --surface: #161d19; --ink: #e5ebe6; --ink-2: #b0bbb3; --muted: #85918a; --line: #2b3830;
-  --accent: #f08550; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
+  --bg: #0e1422; --surface: #161e30; --ink: #e6eaf2; --ink-2: #b3bccd; --muted: #8590a6; --line: #2a3550;
+  --accent: #f2707a; --grass: #1c3523; --grass-2: #24432c; --dirt: #4b3c2b; --wall: #5cbf82; --chalk: #dfe7e1;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; }
 .wrap {
   max-width: 1080px;
   margin: 0 auto;
@@ -44,39 +44,39 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
-h1 { font-size: 2.6rem; line-height: 1.05; letter-spacing: 0.01em; }
-h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.6rem; line-height: 1.05; }
+h2 { font-size: 1.3rem; line-height: 1.2; }
 .lede { color: var(--ink-2); margin: 8px 0 24px; max-width: 65ch; }
 
 .layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 20px; min-width: 0; }
 .controls { display: grid; gap: 24px; }
 .group { display: grid; gap: 16px; }
 
 .field-row { display: grid; gap: 6px; }
 .field-row .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .field-row label, .field-row .label { font-weight: 600; font-size: 14px; }
-.field-row output { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.field-row output { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums lining-nums; }
 .field-row .sub { color: var(--muted); font-size: 13px; }
 input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 
-.segmented { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.segmented { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented label { padding: 7px 14px; text-align: center; cursor: pointer; font-weight: 500; font-size: 14px; }
 .segmented input:checked + label { background: var(--ink); color: var(--surface); }
 .segmented input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .result { display: grid; gap: 8px; }
 .prob { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .prob-label { font-size: 13px; color: var(--muted); font-weight: 500; }
-.prob-value { font-family: var(--font-display); font-weight: 700; font-size: 5.5rem; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.prob-value { font-family: var(--font-display); font-weight: 700; font-size: 5.5rem; line-height: 0.95; font-variant-numeric: tabular-nums lining-nums; }
 .prob-value.is-hr { color: var(--accent); }
 .verdict { font-weight: 600; font-size: 1.05rem; }
 .hint { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }

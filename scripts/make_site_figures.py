@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "docs" / "assets"
 ASSETS.mkdir(parents=True, exist_ok=True)
 
-INK, MUTED, GRID, ACCENT = "#18211c", "#6d7871", "#e3e8e4", "#c8501a"
+INK, MUTED, GRID, ACCENT = "#14213d", "#6b7588", "#e3e7ee", "#1f3a68"  # site navy
 plt.rcParams.update({
     "font.size": 10.5, "text.color": INK, "axes.labelcolor": INK, "axes.edgecolor": MUTED,
     "xtick.color": INK, "ytick.color": INK, "axes.spines.top": False, "axes.spines.right": False,

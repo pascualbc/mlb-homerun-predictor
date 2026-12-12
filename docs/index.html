@@ -10,27 +10,29 @@
     />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='white' stroke='%2318211c' stroke-width='2'/%3E%3Cpath d='M9 6c4 5 4 15 0 20M23 6c-4 5-4 15 0 20' fill='none' stroke='%23c8501a' stroke-width='2'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='white' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M9 6c4 5 4 15 0 20M23 6c-4 5-4 15 0 20' fill='none' stroke='%23c1272d' stroke-width='2'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Zilla+Slab:wght@600;700&display=swap"
     />
     <style>
-      /* Layout: one column for everything (text, tables and figures), so figures line up with the headings. Light only. */
+      /* Layout: one column for everything (text, tables and figures), so figures line up with the headings.
+         Navy and stitch red on white; slab-serif headings. Light only. */
       :root {
-        --bg: #f6f7f4;
-        --surface: #ffffff;
-        --ink: #18211c;
-        --ink-2: #47534b;
-        --muted: #6d7871;
-        --line: #dde3de;
-        --accent: #c8501a;
-        --font-display:
-          "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-        --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+        --page: #ffffff;
+        --band: #14213d;
+        --tint: #f3f5f8;
+        --ink: #14213d;
+        --ink-2: #44506a;
+        --muted: #6b7588;
+        --line: #d9dee7;
+        --accent: #c1272d;
+        --accent-tint: #fbeeee;
+        --font-display: "Zilla Slab", Georgia, serif;
+        --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
         color-scheme: light;
       }
       * {
@@ -38,11 +40,11 @@
       }
       body {
         margin: 0;
-        background: var(--bg);
+        background: var(--page);
         color: var(--ink);
         font-family: var(--font-body);
-        font-size: 17px;
-        line-height: 1.65;
+        font-size: 18px;
+        line-height: 1.6;
       }
       img {
         max-width: 100%;
@@ -52,12 +54,12 @@
       a {
         color: var(--ink);
         text-decoration-color: var(--accent);
+        text-decoration-thickness: 2px;
         text-underline-offset: 3px;
       }
       a:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 3px;
-        border-radius: 4px;
       }
 
       .container {
@@ -71,20 +73,20 @@
       h2 {
         font-family: var(--font-display);
         font-weight: 700;
-        line-height: 1.05;
+        line-height: 1.1;
         margin: 0;
         text-wrap: balance;
       }
       h1 {
-        font-size: clamp(2.3rem, 6vw, 3.4rem);
+        font-size: clamp(2.2rem, 5vw, 3.1rem);
       }
       h2 {
         font-size: 2.1rem;
         margin-bottom: 18px;
       }
       h3 {
-        font-size: 1.1rem;
-        font-weight: 600;
+        font-size: 1.2rem;
+        font-weight: 700;
         margin: 36px 0 10px;
       }
       p {
@@ -98,24 +100,25 @@
       li {
         margin-bottom: 8px;
       }
+      li::marker {
+        color: var(--accent);
+      }
 
       /* header */
       .site-header {
-        background: var(--surface);
-        border-bottom: 1px solid var(--line);
-        padding-block: 56px 40px;
+        background: var(--band);
+        color: #ffffff;
+        border-bottom: 4px solid var(--accent);
+        padding-block: 56px 44px;
       }
-      .eyebrow {
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--accent);
-        margin-bottom: 12px;
+      .course {
+        color: #aeb8cc;
+        font-size: 16px;
+        margin: 0 0 10px;
       }
       .authors {
-        color: var(--ink-2);
-        margin: 14px 0 26px;
+        color: #d5dbe7;
+        margin: 14px 0 28px;
       }
       .links {
         display: flex;
@@ -124,30 +127,30 @@
       }
       .btn {
         display: inline-block;
-        padding: 9px 16px;
-        border-radius: 8px;
-        border: 1px solid var(--line);
-        background: var(--surface);
-        color: var(--ink);
-        font-size: 15px;
-        font-weight: 500;
+        padding: 8px 16px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 600;
         text-decoration: none;
       }
       .btn:hover {
-        border-color: var(--ink-2);
+        border-color: #ffffff;
+      }
+      .btn:focus-visible {
+        outline-color: #ffffff;
       }
       .btn.primary {
-        background: var(--ink);
-        border-color: var(--ink);
-        color: var(--surface);
+        background: #ffffff;
+        border-color: #ffffff;
+        color: var(--band);
       }
       .btn.soon {
-        color: var(--muted);
+        color: rgba(255, 255, 255, 0.55);
         border-style: dashed;
+        border-color: rgba(255, 255, 255, 0.3);
         cursor: default;
-      }
-      .btn.soon:hover {
-        border-color: var(--line);
       }
 
       /* sections */
@@ -159,7 +162,7 @@
         margin-top: 32px;
       }
       .objectives li strong {
-        font-weight: 600;
+        font-weight: 700;
       }
 
       figure {
@@ -167,12 +170,12 @@
       }
       figure img {
         width: 100%;
-        background: var(--surface);
+        background: #ffffff;
         border: 1px solid var(--line);
-        border-radius: 10px;
+        border-radius: 4px;
       }
       figcaption {
-        font-size: 14px;
+        font-size: 15px;
         line-height: 1.5;
         color: var(--muted);
         margin-top: 12px;
@@ -185,11 +188,8 @@
       table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 15px;
-        background: var(--surface);
+        font-size: 16px;
         border: 1px solid var(--line);
-        border-radius: 10px;
-        overflow: hidden;
       }
       th,
       td {
@@ -199,10 +199,10 @@
         vertical-align: top;
       }
       th {
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 700;
         color: var(--ink-2);
-        background: var(--bg);
+        background: var(--tint);
       }
       tr:last-child td {
         border-bottom: 0;
@@ -222,7 +222,10 @@
         text-align: right;
       }
       tr.physics td {
-        background: #fdf1e8;
+        background: var(--accent-tint);
+      }
+      tr.physics td.set {
+        color: var(--accent);
       }
 
       footer {
@@ -230,7 +233,7 @@
         padding-block: 28px 40px;
         border-top: 1px solid var(--line);
         color: var(--muted);
-        font-size: 14px;
+        font-size: 15px;
       }
       footer p {
         margin: 0;
@@ -240,7 +243,7 @@
   <body>
     <header class="site-header">
       <div class="container">
-        <p class="eyebrow">CS 3654 · Final Project</p>
+        <p class="course">CS 3654 · Final Project</p>
         <h1>Physics-Inspired Machine Learning for MLB Home Run Prediction</h1>
         <p class="authors">
           Pascual Botero Cardenas, Hung-Yu Chang, Brian Jhamat
@@ -251,8 +254,7 @@
             href="https://github.com/pascualbc/cs3654_project"
             >Code on GitHub</a
           >
-          <!-- When the paper is ready, save it as docs/paper.pdf and replace the next line with: <a class="btn" href="paper.html">Paper</a> -->
-          <span class="btn soon" aria-disabled="true">Paper (coming soon)</span>
+          <a class="btn" href="paper.html">Paper</a>
           <a class="btn" href="slides.html">Slides</a>
           <a class="btn" href="simulator.html">Simulator</a>
         </div>

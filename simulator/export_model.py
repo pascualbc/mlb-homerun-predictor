@@ -131,48 +131,55 @@ assert n == 1, "could not find the PARAMS block in the HTML"
 HTML.write_text(html, encoding="utf-8")
 
 # ---------------------------------------------------------------- website copy (docs/simulator.html)
-# The same page as a normal web page for GitHub Pages. With ?embed (used by docs/index.html) it hides
-# its header, stays in light mode and reports its height so the project page can size the iframe.
+# The same page as a normal web page for GitHub Pages. Its title and intro go in the navy header band
+# that the other pages of the site have, and it stays in light mode like the rest of the site.
 SITE_TEMPLATE = """<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='white' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M9 6c4 5 4 15 0 20M23 6c-4 5-4 15 0 20' fill='none' stroke='%23c1272d' stroke-width='2'/%3E%3C/svg%3E">
 __HEAD__
 <style>
 body { margin: 0; }
-.back { display: inline-block; margin-bottom: 14px; color: var(--ink-2); font-size: 14px; }
-html.embed body { background: transparent; }
-html.embed .wrap { padding: 2px 0 6px; max-width: none; }
-html.embed header, html.embed .back { display: none; }
-</style>
-<script>
-if (new URLSearchParams(location.search).has("embed")) {
-  document.documentElement.classList.add("embed");
-  document.documentElement.dataset.theme = "light";
+.site-header { background: #14213d; color: #ffffff; border-bottom: 4px solid var(--accent); }
+.band {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-block: 24px 30px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-</script>
+.back { font-size: 16px; color: #d5dbe7; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.back:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.course { color: #aeb8cc; font-size: 16px; margin: 18px 0 4px; }
+.site-header .lede { color: #d5dbe7; margin: 10px 0 0; }
+</style>
 </head>
 <body>
-<div class="wrap">
+<header class="site-header">
+<div class="band">
 <a class="back" href="./">&larr; Back to the project page</a>
+<p class="course">CS 3654 · Final Project</p>
+__HEADER__
+</div>
+</header>
+<div class="wrap">
 __BODY__
-<script>
-if (document.documentElement.classList.contains("embed")) {
-  const wrap = document.querySelector(".wrap");
-  const sendHeight = () => parent.postMessage({ type: "simulator-height", height: Math.ceil(wrap.getBoundingClientRect().height) }, "*");
-  new ResizeObserver(sendHeight).observe(wrap);
-  window.addEventListener("load", sendHeight);
-}
-</script>
 </body>
 </html>
 """
 head, body = html.split('<div class="wrap">', 1)
 head = head.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
+header = re.search(r"\s*<header>(.*?)</header>", body, flags=re.S)
+assert header, "could not find the <header> in the HTML"
+body = body[: header.start()] + body[header.end():]
 SITE = ROOT / "docs" / "simulator.html"
 SITE.parent.mkdir(exist_ok=True)
-SITE.write_text(SITE_TEMPLATE.replace("__HEAD__", head.strip()).replace("__BODY__", body.strip()), encoding="utf-8")
+site = (SITE_TEMPLATE.replace("__HEAD__", head.strip())
+        .replace("__HEADER__", header.group(1).strip())
+        .replace("__BODY__", body.strip()))
+SITE.write_text(site, encoding="utf-8")
 
 print(f"\nDirection fit: {direction_fit}")
 print(f"Typical pitch: {typical_pitch}")
